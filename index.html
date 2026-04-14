@@ -72,6 +72,10 @@
                   <input type="checkbox" value="paid" />
                   Paid
                 </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" value="archived" />
+                  Archived
+                </label>
               </div>
             </div>
 
@@ -117,8 +121,9 @@
               <button id="editInvoiceBtn" class="btn btn-muted" type="button">Edit</button>
               <button id="deleteInvoiceBtn" class="btn btn-danger" type="button">Delete</button>
               <button id="processDraftBtn" class="btn btn-primary" type="button" hidden>
-                Process
+                Process Draft
               </button>
+              <button id="redraftBtn" class="btn btn-muted" type="button" hidden>Re-draft</button>
               <button id="markPaidBtn" class="btn btn-primary" type="button">Mark as Paid</button>
             </div>
           </div>
@@ -285,6 +290,7 @@
           <div class="right-actions">
             <button id="saveDraftBtn" class="btn btn-dark" type="button">Save as Draft</button>
             <button id="saveSendBtn" class="btn btn-primary" type="submit">Save &amp; Send</button>
+            <button id="archiveEditBtn" class="btn btn-dark" type="button" hidden>Archive</button>
             <button id="saveChangesBtn" class="btn btn-primary" type="submit" hidden>
               Save Changes
             </button>

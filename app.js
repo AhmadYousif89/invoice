@@ -41,6 +41,7 @@ const elements = {
   editInvoiceBtn: document.getElementById('editInvoiceBtn'),
   deleteInvoiceBtn: document.getElementById('deleteInvoiceBtn'),
   processDraftBtn: document.getElementById('processDraftBtn'),
+  redraftBtn: document.getElementById('redraftBtn'),
   markPaidBtn: document.getElementById('markPaidBtn'),
   overlay: document.getElementById('overlay'),
   invoiceDrawer: document.getElementById('invoiceDrawer'),
@@ -52,6 +53,7 @@ const elements = {
   discardBtn: document.getElementById('discardBtn'),
   saveDraftBtn: document.getElementById('saveDraftBtn'),
   saveSendBtn: document.getElementById('saveSendBtn'),
+  archiveEditBtn: document.getElementById('archiveEditBtn'),
   saveChangesBtn: document.getElementById('saveChangesBtn'),
   formError: document.getElementById('formError'),
   deleteModal: document.getElementById('deleteModal'),
@@ -113,6 +115,8 @@ function bindEvents() {
   });
 
   elements.processDraftBtn.addEventListener('click', processSelectedDraft);
+  elements.redraftBtn.addEventListener('click', redraftSelectedInvoice);
+  elements.archiveEditBtn.addEventListener('click', archiveEditingInvoice);
   elements.markPaidBtn.addEventListener('click', markSelectedAsPaid);
 
   elements.invoiceList.addEventListener('click', (event) => {
@@ -291,7 +295,7 @@ function normalizeInvoice(invoice) {
 }
 
 function normalizeStatus(status) {
-  const valid = ['draft', 'pending', 'paid'];
+  const valid = ['draft', 'pending', 'paid', 'archived'];
   return valid.includes(status) ? status : 'draft';
 }
 
@@ -377,7 +381,7 @@ function handleFilterChange() {
 function getFilteredInvoices() {
   const data = state.invoices.slice();
   if (!state.filters.size) {
-    return data;
+    return data.filter((invoice) => invoice.status !== 'archived');
   }
 
   return data.filter((invoice) => state.filters.has(invoice.status));
@@ -407,10 +411,15 @@ function openDetail(id) {
 
   const isDraft = invoice.status === 'draft';
   const isPending = invoice.status === 'pending';
+  const canRedraft = invoice.status === 'pending' || invoice.status === 'archived';
 
   elements.processDraftBtn.hidden = !isDraft;
   elements.processDraftBtn.disabled = !isDraft;
   elements.processDraftBtn.setAttribute('aria-disabled', String(!isDraft));
+
+  elements.redraftBtn.hidden = !canRedraft;
+  elements.redraftBtn.disabled = !canRedraft;
+  elements.redraftBtn.setAttribute('aria-disabled', String(!canRedraft));
 
   elements.markPaidBtn.hidden = !isPending;
   elements.markPaidBtn.disabled = !isPending;
@@ -464,13 +473,18 @@ function openDrawer(mode, invoiceId = null) {
 
 function setDrawerMode(mode, invoiceId) {
   const isEdit = mode === 'edit';
+  const invoice = isEdit ? getInvoiceById(invoiceId) : null;
   elements.saveDraftBtn.hidden = isEdit;
   elements.saveSendBtn.hidden = isEdit;
+  const canArchiveInEdit = Boolean(isEdit && invoice && invoice.status !== 'archived');
+  elements.archiveEditBtn.hidden = !canArchiveInEdit;
+  elements.archiveEditBtn.disabled = !canArchiveInEdit;
+  elements.archiveEditBtn.setAttribute('aria-disabled', String(!canArchiveInEdit));
   elements.saveChangesBtn.hidden = !isEdit;
   elements.drawerHeading.textContent = isEdit ? `Edit #${invoiceId}` : 'New Invoice';
 
   if (isEdit) {
-    fillForm(getInvoiceById(invoiceId));
+    fillForm(invoice);
     return;
   }
 
@@ -823,6 +837,33 @@ function processSelectedDraft() {
   renderList();
   openDetail(invoice.id);
   announce(`Draft ${invoice.id} processed and moved to pending.`);
+}
+
+function redraftSelectedInvoice() {
+  const invoice = getInvoiceById(state.selectedInvoiceId);
+  if (!invoice || invoice.status === 'draft') {
+    return;
+  }
+
+  invoice.status = 'draft';
+  saveInvoices();
+  renderList();
+  openDetail(invoice.id);
+  announce(`Invoice ${invoice.id} moved back to draft.`);
+}
+
+function archiveEditingInvoice() {
+  const invoice = getInvoiceById(state.editingInvoiceId);
+  if (!invoice || invoice.status === 'archived') {
+    return;
+  }
+
+  invoice.status = 'archived';
+  saveInvoices();
+  renderList();
+  closeDrawer();
+  openDetail(invoice.id);
+  announce(`Invoice ${invoice.id} archived.`);
 }
 
 function getInvoiceById(id) {

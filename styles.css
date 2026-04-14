@@ -455,11 +455,31 @@ body.theme-dark .status-draft::before {
   background: #dfe3fa;
 }
 
+.status-archived {
+  background: rgba(126, 136, 195, 0.14);
+  color: #6670a8;
+}
+
+.status-archived::before {
+  background: #6670a8;
+}
+
+body.theme-dark .status-archived {
+  background: rgba(126, 136, 195, 0.16);
+  color: #a6afd8;
+}
+
+body.theme-dark .status-archived::before {
+  background: #a6afd8;
+}
+
 .row-arrow {
   justify-self: end;
 }
 
 .empty-state {
+  display: grid;
+  justify-content: center;
   margin-top: 4rem;
   text-align: center;
 }
@@ -532,6 +552,8 @@ body.theme-dark .status-bar p {
 .status-actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.6rem;
 }
 
