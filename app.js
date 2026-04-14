@@ -1,5 +1,7 @@
 const STORAGE_KEY = 'invoice-app-data-v1';
 const THEME_KEY = 'invoice-app-theme';
+const FILTERS_KEY = 'invoice-app-filters-v1';
+const APP_BASE_PATH = getAppBasePath();
 
 const state = {
   invoices: [],
@@ -21,9 +23,13 @@ const elements = {
   filterToggle: document.getElementById('filterToggle'),
   filterMenu: document.getElementById('filterMenu'),
   filterInputs: Array.from(document.querySelectorAll("#filterMenu input[type='checkbox']")),
+  activeFilters: document.getElementById('activeFilters'),
+  activeFilterTags: document.getElementById('activeFilterTags'),
   newInvoiceBtn: document.getElementById('newInvoiceBtn'),
   invoiceList: document.getElementById('invoiceList'),
   emptyState: document.getElementById('emptyState'),
+  emptyStateTitle: document.getElementById('emptyStateTitle'),
+  emptyStateDescription: document.getElementById('emptyStateDescription'),
   listView: document.getElementById('listView'),
   detailView: document.getElementById('detailView'),
   backToList: document.getElementById('backToList'),
@@ -78,10 +84,43 @@ const elements = {
   },
 };
 
-init();
+if (!redirectUnknownPathTo404()) {
+  init();
+}
+
+function getAppBasePath() {
+  const script = document.querySelector("script[src$='app.js']");
+  if (!script) {
+    return '';
+  }
+
+  const scriptUrl = new URL(script.getAttribute('src'), window.location.href);
+  const pathname = scriptUrl.pathname;
+  const basePath = pathname.endsWith('/app.js') ? pathname.slice(0, -'/app.js'.length) : '';
+  return basePath === '/' ? '' : basePath;
+}
+
+function redirectUnknownPathTo404() {
+  const pathname = window.location.pathname;
+  const relativePath =
+    APP_BASE_PATH && pathname.startsWith(APP_BASE_PATH)
+      ? pathname.slice(APP_BASE_PATH.length) || '/'
+      : pathname;
+
+  const known = new Set(['/', '/index.html', '/404.html']);
+  if (known.has(relativePath)) {
+    return false;
+  }
+
+  const target = `${APP_BASE_PATH}/404.html`;
+  window.location.replace(target || '/404.html');
+  return true;
+}
 
 async function init() {
   applyTheme(loadTheme());
+  loadFilters();
+  syncFilterInputsFromState();
   bindEvents();
   await loadInvoices();
   renderList();
@@ -98,6 +137,24 @@ function bindEvents() {
 
   elements.filterInputs.forEach((checkbox) => {
     checkbox.addEventListener('change', handleFilterChange);
+  });
+
+  elements.activeFilterTags.addEventListener('click', (event) => {
+    const tagButton = event.target.closest('button[data-filter-tag]');
+    if (!tagButton) {
+      return;
+    }
+
+    const status = tagButton.dataset.filterTag;
+    state.filters.delete(status);
+
+    const checkbox = elements.filterInputs.find((input) => input.value === status);
+    if (checkbox) {
+      checkbox.checked = false;
+    }
+
+    saveFilters();
+    renderList();
   });
 
   elements.newInvoiceBtn.addEventListener('click', () => openDrawer('create'));
@@ -228,6 +285,35 @@ function loadTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+function loadFilters() {
+  const cached = localStorage.getItem(FILTERS_KEY);
+  if (!cached) {
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(cached);
+    const allowed = new Set(elements.filterInputs.map((input) => input.value));
+
+    state.filters.clear();
+    parsed
+      .filter((value) => typeof value === 'string' && allowed.has(value))
+      .forEach((value) => state.filters.add(value));
+  } catch {
+    localStorage.removeItem(FILTERS_KEY);
+  }
+}
+
+function saveFilters() {
+  localStorage.setItem(FILTERS_KEY, JSON.stringify(Array.from(state.filters)));
+}
+
+function syncFilterInputsFromState() {
+  elements.filterInputs.forEach((input) => {
+    input.checked = state.filters.has(input.value);
+  });
+}
+
 function applyTheme(theme) {
   const isDark = theme === 'dark';
   elements.body.classList.toggle('theme-dark', isDark);
@@ -314,6 +400,7 @@ function saveInvoices() {
 
 function renderList() {
   const invoices = getFilteredInvoices();
+  const activeInvoices = state.invoices.filter((invoice) => invoice.status !== 'archived');
   elements.invoiceList.innerHTML = '';
 
   invoices.forEach((invoice) => {
@@ -360,10 +447,11 @@ function renderList() {
   const count = invoices.length;
   const noun = count === 1 ? 'invoice' : 'invoices';
   const isSingle = count === 1;
-  const qualifier = state.filters.size ? 'filtered' : 'total';
+  const qualifier = state.filters.size ? 'filtered' : 'active';
   elements.invoiceCount.textContent = `There ${isSingle ? 'is' : 'are'} ${count} ${qualifier} ${noun}`;
 
-  elements.emptyState.hidden = count > 0;
+  renderActiveFilterTags();
+  updateEmptyState(count, activeInvoices.length);
 }
 
 function handleFilterChange() {
@@ -375,6 +463,7 @@ function handleFilterChange() {
     }
   });
 
+  saveFilters();
   renderList();
 }
 
@@ -385,6 +474,70 @@ function getFilteredInvoices() {
   }
 
   return data.filter((invoice) => state.filters.has(invoice.status));
+}
+
+function renderActiveFilterTags() {
+  elements.activeFilterTags.innerHTML = '';
+
+  if (!state.filters.size) {
+    elements.activeFilters.hidden = true;
+    return;
+  }
+
+  const order = ['draft', 'pending', 'paid', 'archived'];
+  const sortedFilters = Array.from(state.filters).sort(
+    (a, b) => order.indexOf(a) - order.indexOf(b),
+  );
+
+  sortedFilters.forEach((status) => {
+    const listItem = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `filter-tag status-badge status-${status}`;
+    button.dataset.filterTag = status;
+    button.setAttribute('aria-label', `Remove ${status} filter`);
+    button.textContent = capitalize(status);
+    listItem.append(button);
+    elements.activeFilterTags.append(listItem);
+  });
+
+  elements.activeFilters.hidden = false;
+}
+
+function updateEmptyState(filteredCount, activeCount) {
+  const hasInvoices = state.invoices.length > 0;
+  const hasActiveFilters = state.filters.size > 0;
+
+  if (filteredCount > 0) {
+    elements.emptyState.hidden = true;
+    return;
+  }
+
+  elements.emptyState.hidden = false;
+
+  if (hasActiveFilters) {
+    elements.emptyStateTitle.textContent = 'No invoices match these filters';
+    elements.emptyStateDescription.textContent =
+      'Try removing one or more filters to see matching invoices.';
+    return;
+  }
+
+  if (!hasInvoices) {
+    elements.emptyStateTitle.textContent = 'There is nothing here';
+    elements.emptyStateDescription.innerHTML =
+      'Create an invoice by clicking the <strong>New Invoice</strong> button and get started.';
+    return;
+  }
+
+  if (activeCount === 0) {
+    elements.emptyStateTitle.textContent = 'All invoices are archived';
+    elements.emptyStateDescription.textContent =
+      'Archived invoices are hidden by default. Use the filter menu and select Archived to view them.';
+    return;
+  }
+
+  elements.emptyStateTitle.textContent = 'There is nothing here';
+  elements.emptyStateDescription.textContent = 'No invoices are available to display.';
 }
 
 function openDetail(id) {

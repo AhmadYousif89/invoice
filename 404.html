@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Page not found for the Invoice App." />
+    <title>404 | Invoice App</title>
+    <style>
+      :root {
+        --font-main: 'League Spartan', 'Trebuchet MS', sans-serif;
+        --violet-500: #7c5dfa;
+        --violet-400: #9277ff;
+        --ink-900: #0d0f2f;
+        --ink-700: #1e2139;
+        --slate-300: #888eb0;
+        --bg-light: #f8f8fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-main);
+        letter-spacing: -0.24px;
+        color: var(--ink-900);
+        background: var(--bg-light);
+      }
+
+      body.theme-dark {
+        color: #fff;
+        background: linear-gradient(140deg, #11152f 10%, #0f132b 75%);
+      }
+
+      .not-found-page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2rem 1rem;
+      }
+
+      .not-found-card {
+        width: min(520px, 100%);
+        background: #fff;
+        border-radius: 10px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 10px 24px rgba(18, 23, 55, 0.07);
+      }
+
+      body.theme-dark .not-found-card {
+        background: #1e2139;
+      }
+
+      .not-found-code {
+        font-size: clamp(3rem, 10vw, 5rem);
+        color: #7c5dfa;
+        line-height: 1;
+        margin-bottom: 0.75rem;
+      }
+
+      .not-found-title {
+        font-size: 1.8rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .not-found-copy {
+        color: #888eb0;
+        margin-bottom: 1.5rem;
+        line-height: 1.4;
+      }
+
+      body.theme-dark .not-found-copy {
+        color: #dfe3fa;
+        opacity: 0.8;
+      }
+
+      .not-found-actions {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+      }
+
+      .not-found-actions a {
+        text-decoration: none;
+      }
+
+      .primary-link {
+        border: 0;
+        border-radius: 999px;
+        font-weight: 700;
+        padding: 0.95rem 1.4rem;
+        background: var(--violet-500);
+        color: #fff;
+      }
+
+      .primary-link:hover {
+        background: var(--violet-400);
+      }
+
+      .muted-path {
+        margin-top: 1rem;
+        color: var(--slate-300);
+        font-size: 0.95rem;
+      }
+
+      body.theme-dark .muted-path {
+        color: #dfe3fa;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="not-found-page" id="main-content">
+      <section class="not-found-card" aria-labelledby="notFoundTitle">
+        <p class="not-found-code" aria-hidden="true">404</p>
+        <h1 id="notFoundTitle" class="not-found-title">Page not found</h1>
+        <p class="not-found-copy">
+          The page you are looking for does not exist or may have moved. You can return to the
+          invoice dashboard.
+        </p>
+        <div class="not-found-actions">
+          <a id="homeLink" class="primary-link" href="/">Back to invoices</a>
+        </div>
+        <p class="muted-path" id="missingPath"></p>
+      </section>
+    </main>
+
+    <script>
+      (function setup404Page() {
+        var theme = localStorage.getItem('invoice-app-theme');
+        if (theme === 'dark') {
+          document.body.classList.add('theme-dark');
+        }
+
+        var segments = window.location.pathname.split('/').filter(Boolean);
+        var isGithubPages = window.location.hostname.endsWith('.github.io');
+        var basePath = '';
+
+        // On project pages, the first segment is the repository name.
+        if (isGithubPages && segments.length >= 2) {
+          basePath = '/' + segments[0];
+        }
+
+        var homeLink = document.getElementById('homeLink');
+        homeLink.setAttribute('href', (basePath || '') + '/');
+
+        var pathText = document.getElementById('missingPath');
+        pathText.textContent = 'Requested path: ' + window.location.pathname;
+      })();
+    </script>
+  </body>
+</html>
