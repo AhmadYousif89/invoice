@@ -402,7 +402,7 @@ body.theme-dark .muted {
 
 .status-badge {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
   gap: 0.5rem;
   min-width: 104px;

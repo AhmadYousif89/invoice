@@ -40,6 +40,7 @@ const elements = {
   detailTotal: document.getElementById('detailTotal'),
   editInvoiceBtn: document.getElementById('editInvoiceBtn'),
   deleteInvoiceBtn: document.getElementById('deleteInvoiceBtn'),
+  processDraftBtn: document.getElementById('processDraftBtn'),
   markPaidBtn: document.getElementById('markPaidBtn'),
   overlay: document.getElementById('overlay'),
   invoiceDrawer: document.getElementById('invoiceDrawer'),
@@ -111,6 +112,7 @@ function bindEvents() {
     }
   });
 
+  elements.processDraftBtn.addEventListener('click', processSelectedDraft);
   elements.markPaidBtn.addEventListener('click', markSelectedAsPaid);
 
   elements.invoiceList.addEventListener('click', (event) => {
@@ -403,8 +405,16 @@ function openDetail(id) {
   elements.detailClientEmail.textContent = invoice.clientEmail || 'No email provided';
   elements.detailTotal.textContent = formatCurrency(invoice.total);
 
-  elements.markPaidBtn.disabled = invoice.status !== 'pending';
-  elements.markPaidBtn.setAttribute('aria-disabled', String(invoice.status !== 'pending'));
+  const isDraft = invoice.status === 'draft';
+  const isPending = invoice.status === 'pending';
+
+  elements.processDraftBtn.hidden = !isDraft;
+  elements.processDraftBtn.disabled = !isDraft;
+  elements.processDraftBtn.setAttribute('aria-disabled', String(!isDraft));
+
+  elements.markPaidBtn.hidden = !isPending;
+  elements.markPaidBtn.disabled = !isPending;
+  elements.markPaidBtn.setAttribute('aria-disabled', String(!isPending));
 
   elements.detailItems.innerHTML = '';
   invoice.items.forEach((item) => {
@@ -800,6 +810,19 @@ function markSelectedAsPaid() {
   renderList();
   openDetail(invoice.id);
   announce(`Invoice ${invoice.id} marked as paid.`);
+}
+
+function processSelectedDraft() {
+  const invoice = getInvoiceById(state.selectedInvoiceId);
+  if (!invoice || invoice.status !== 'draft') {
+    return;
+  }
+
+  invoice.status = 'pending';
+  saveInvoices();
+  renderList();
+  openDetail(invoice.id);
+  announce(`Draft ${invoice.id} processed and moved to pending.`);
 }
 
 function getInvoiceById(id) {
