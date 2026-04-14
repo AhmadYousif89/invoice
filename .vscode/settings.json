@@ -1,0 +1,8 @@
+{
+  "chat.tools.terminal.autoApprove": {
+    "/^cd /d c:\\\\Users\\\\AY\\\\Desktop\\\\invoice-app && node --check app\\.js$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
+  }
+}

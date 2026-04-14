@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Create, filter, and manage invoices with an accessible, responsive interface." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;500;700&display=swap"
+      rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" sizes="32x32" href="icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Invoice App</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Site controls">
+        <div class="logo-tile" aria-hidden="true">
+          <img src="assets/logo.svg" alt="" />
+        </div>
+
+        <div class="sidebar-controls">
+          <button
+            id="themeToggle"
+            class="icon-button"
+            type="button"
+            aria-label="Switch to light mode"
+            aria-pressed="false">
+            <img id="themeIcon" src="assets/icon-sun.svg" alt="" />
+          </button>
+          <div class="divider">&ensp;</div>
+          <img class="avatar" src="assets/image-avatar.jpg" alt="User avatar" />
+        </div>
+      </aside>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <header class="page-header">
+          <div>
+            <h1>Invoices</h1>
+            <p id="invoiceCount" class="count-text" aria-live="polite">
+              There are 0 total invoices
+            </p>
+          </div>
+
+          <div class="header-actions">
+            <div class="filter-wrap">
+              <button
+                id="filterToggle"
+                class="filter-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="filterMenu">
+                Filter <span class="desktop-only">by status</span>
+                <img src="assets/icon-arrow-down.svg" alt="" />
+              </button>
+
+              <div id="filterMenu" class="filter-menu" hidden>
+                <label class="checkbox-row">
+                  <input type="checkbox" value="draft" />
+                  Draft
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" value="pending" />
+                  Pending
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" value="paid" />
+                  Paid
+                </label>
+              </div>
+            </div>
+
+            <button
+              id="newInvoiceBtn"
+              class="btn btn-primary"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="invoiceDrawer"
+              aria-expanded="false">
+              <span class="plus-badge" aria-hidden="true">
+                <img src="assets/icon-plus.svg" alt="" width="12" height="12" />
+              </span>
+              <span>New <span class="desktop-only">Invoice</span></span>
+            </button>
+          </div>
+        </header>
+
+        <section id="listView" aria-label="Invoice list">
+          <ul id="invoiceList" class="invoice-list"></ul>
+
+          <div id="emptyState" class="empty-state" hidden>
+            <img src="assets/illustration-empty.svg" alt="" aria-hidden="true" />
+            <h2>There is nothing here</h2>
+            <p>
+              Create an invoice by clicking the
+              <strong>New Invoice</strong>
+              button and get started.
+            </p>
+          </div>
+        </section>
+
+        <section id="detailView" class="detail-view" hidden>
+          <button id="backToList" class="text-action" type="button">
+            <img src="assets/icon-arrow-left.svg" alt="" aria-hidden="true" />
+            Go back
+          </button>
+
+          <div class="status-bar">
+            <p>Status</p>
+            <span id="detailStatus" class="status-badge">Draft</span>
+            <div class="status-actions">
+              <button id="editInvoiceBtn" class="btn btn-muted" type="button">Edit</button>
+              <button id="deleteInvoiceBtn" class="btn btn-danger" type="button">Delete</button>
+              <button id="markPaidBtn" class="btn btn-primary" type="button">Mark as Paid</button>
+            </div>
+          </div>
+
+          <article class="detail-card" aria-live="polite">
+            <header class="detail-head">
+              <div>
+                <h2 id="detailId">#RT3080</h2>
+                <p id="detailDescription">Re-branding</p>
+              </div>
+              <address id="detailSenderAddress" class="address-block"></address>
+            </header>
+
+            <div class="detail-grid">
+              <div>
+                <p class="detail-label">Invoice Date</p>
+                <p id="detailCreatedAt" class="detail-value"></p>
+
+                <p class="detail-label">Payment Due</p>
+                <p id="detailPaymentDue" class="detail-value"></p>
+              </div>
+
+              <div>
+                <p class="detail-label">Bill To</p>
+                <p id="detailClientName" class="detail-value"></p>
+                <address id="detailClientAddress" class="address-block"></address>
+              </div>
+
+              <div>
+                <p class="detail-label">Sent To</p>
+                <p id="detailClientEmail" class="detail-value"></p>
+              </div>
+            </div>
+
+            <section class="items-wrap" aria-label="Invoice items">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Item Name</th>
+                    <th scope="col">QTY.</th>
+                    <th scope="col">Price</th>
+                    <th scope="col">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="detailItems"></tbody>
+              </table>
+
+              <div class="amount-due">
+                <p>Amount Due</p>
+                <p id="detailTotal" class="total-value">£ 0.00</p>
+              </div>
+            </section>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div id="overlay" class="overlay" hidden></div>
+
+    <aside
+      id="invoiceDrawer"
+      class="invoice-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawerHeading"
+      hidden>
+      <form id="invoiceForm" novalidate>
+        <button id="closeDrawerBtn" class="text-action" type="button">
+          <img src="assets/icon-arrow-left.svg" alt="" aria-hidden="true" />
+          Go back
+        </button>
+
+        <h2 id="drawerHeading">New Invoice</h2>
+
+        <fieldset class="field-group">
+          <legend>Bill From</legend>
+
+          <label for="senderStreet">Street Address</label>
+          <input id="senderStreet" name="senderStreet" autocomplete="street-address" />
+
+          <div class="field-row">
+            <div>
+              <label for="senderCity">City</label>
+              <input id="senderCity" name="senderCity" autocomplete="address-level2" />
+            </div>
+            <div>
+              <label for="senderPostCode">Post Code</label>
+              <input id="senderPostCode" name="senderPostCode" autocomplete="postal-code" />
+            </div>
+            <div>
+              <label for="senderCountry">Country</label>
+              <input id="senderCountry" name="senderCountry" autocomplete="country-name" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="field-group">
+          <legend>Bill To</legend>
+
+          <label for="clientName">Client's Name</label>
+          <input id="clientName" name="clientName" required autocomplete="name" />
+
+          <label for="clientEmail">Client's Email</label>
+          <input
+            id="clientEmail"
+            name="clientEmail"
+            type="email"
+            placeholder="e.g. email@example.com"
+            required
+            autocomplete="email" />
+
+          <label for="clientStreet">Street Address</label>
+          <input id="clientStreet" name="clientStreet" autocomplete="street-address" />
+
+          <div class="field-row">
+            <div>
+              <label for="clientCity">City</label>
+              <input id="clientCity" name="clientCity" autocomplete="address-level2" />
+            </div>
+            <div>
+              <label for="clientPostCode">Post Code</label>
+              <input id="clientPostCode" name="clientPostCode" autocomplete="postal-code" />
+            </div>
+            <div>
+              <label for="clientCountry">Country</label>
+              <input id="clientCountry" name="clientCountry" autocomplete="country-name" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label for="createdAt">Invoice Date</label>
+              <input id="createdAt" name="createdAt" type="date" required />
+            </div>
+            <div>
+              <label for="paymentTerms">Payment Terms</label>
+              <select id="paymentTerms" name="paymentTerms">
+                <option value="1">Net 1 day</option>
+                <option value="7">Net 7 days</option>
+                <option value="14">Net 14 days</option>
+                <option value="30" selected>Net 30 days</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="description">Project Description</label>
+          <input
+            id="description"
+            name="description"
+            placeholder="e.g. Graphic Design Service"
+            required />
+        </fieldset>
+
+        <section class="items-editor" aria-label="Item list editor">
+          <h3>Item List</h3>
+          <div id="itemList" class="item-list"></div>
+          <button id="addItemBtn" class="btn btn-block" type="button">+ Add New Item</button>
+        </section>
+
+        <p id="formError" class="form-error" role="alert" hidden></p>
+
+        <footer class="drawer-actions">
+          <button id="discardBtn" class="btn btn-muted" type="button">Discard</button>
+          <div class="right-actions">
+            <button id="saveDraftBtn" class="btn btn-dark" type="button">Save as Draft</button>
+            <button id="saveSendBtn" class="btn btn-primary" type="submit">Save &amp; Send</button>
+            <button id="saveChangesBtn" class="btn btn-primary" type="submit" hidden>
+              Save Changes
+            </button>
+          </div>
+        </footer>
+      </form>
+    </aside>
+
+    <section
+      id="deleteModal"
+      class="delete-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteHeading"
+      aria-describedby="deleteDescription"
+      hidden>
+      <h2 id="deleteHeading">Confirm Deletion</h2>
+      <p id="deleteDescription"></p>
+      <div class="modal-actions">
+        <button id="cancelDeleteBtn" class="btn btn-muted" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </section>
+
+    <p id="liveRegion" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+
+    <script src="app.js"></script>
+  </body>
+</html>
